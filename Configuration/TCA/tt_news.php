@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 use RG\TtNews\Tree\TableConfiguration\NewsDatabaseTreeDataProvider;
-use TYPO3\CMS\Core\Resource\File;
+
+use TYPO3\CMS\Core\Resource\FileType;
 
 // get extension confArr
 $confArr = $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['tt_news'] ?? [];
@@ -228,7 +231,7 @@ return [
                                 --palette--;;imageoverlayPalette,
                                 --palette--;;filePalette',
                         ],
-                        File::FILETYPE_IMAGE => [
+                        FileType::IMAGE->value => [
                             'showitem' => '
                                 --palette--;;newsImagePalette,
                                 --palette--;;filePalette',
@@ -474,8 +477,8 @@ return [
     ],
     'types' => [
         '0' => [
-            'showitem' =>
-                'hidden, type,title,slug,short,bodytext,
+            'showitem'
+                => 'hidden, type,title,slug,short,bodytext,
             --div--;LLL:EXT:tt_news/Resources/Private/Language/locallang_tca.xlf:tt_news.tabs.special, datetime,archivedate,--palette--;;author,keywords,--palette--;;language,
 			--div--;LLL:EXT:tt_news/Resources/Private/Language/locallang_tca.xlf:tt_news.tabs.media, image,--palette--;;imagetexts,links,news_files,
 			--div--;LLL:EXT:tt_news/Resources/Private/Language/locallang_tca.xlf:tt_news.tabs.catAndRels, category,related,
@@ -485,8 +488,8 @@ return [
         ],
 
         '1' => [
-            'showitem' =>
-                'hidden, type,title,page,short,
+            'showitem'
+                => 'hidden, type,title,page,short,
 			--div--;LLL:EXT:tt_news/Resources/Private/Language/locallang_tca.xlf:tt_news.tabs.special, datetime,archivedate,--palette--;;author,keywords,--palette--;;language,
 			--div--;LLL:EXT:tt_news/Resources/Private/Language/locallang_tca.xlf:tt_news.tabs.media, image,--palette--;;imagetexts,
 			--div--;LLL:EXT:tt_news/Resources/Private/Language/locallang_tca.xlf:tt_news.tabs.categories, category,
@@ -496,8 +499,8 @@ return [
         ],
 
         '2' => [
-            'showitem' =>
-                'hidden, type,title,ext_url,short,
+            'showitem'
+                => 'hidden, type,title,ext_url,short,
 			--div--;LLL:EXT:tt_news/Resources/Private/Language/locallang_tca.xlf:tt_news.tabs.special, datetime,archivedate,--palette--;;author,keywords,--palette--;;language,
 			--div--;LLL:EXT:tt_news/Resources/Private/Language/locallang_tca.xlf:tt_news.tabs.media, image,--palette--;;imagetexts,
 			--div--;LLL:EXT:tt_news/Resources/Private/Language/locallang_tca.xlf:tt_news.tabs.categories, category,

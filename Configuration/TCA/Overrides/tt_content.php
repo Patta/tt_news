@@ -1,15 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
+use TYPO3\CMS\Core\Schema\Struct\SelectItem;
+
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 
-defined('TYPO3') or die();
+if (!defined('TYPO3')) {
+    die();
+}
 
 // Register tt_news as a new content element type (CType)
-ExtensionManagementUtility::addPlugin([
-    'LLL:EXT:tt_news/Resources/Private/Language/locallang_tca.xlf:tt_news',
-    'tt_news',
-    'tt-news-plugin',
-], 'CType', 'tt_news');
+ExtensionManagementUtility::addPlugin(new SelectItem(type: 'select', label: 'LLL:EXT:tt_news/Resources/Private/Language/locallang_tca.xlf:tt_news', value: 'tt_news', icon: 'tt-news-plugin'), 'CType', 'tt_news');
 
 // Assign the FlexForm data structure file to the tt_news content element
 ExtensionManagementUtility::addPiFlexFormValue(

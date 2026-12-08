@@ -1,7 +1,10 @@
 <?php
 
-defined('TYPO3') or die();
+declare(strict_types=1);
 
+if (!defined('TYPO3')) {
+    die();
+}
 // add folder icon
 $GLOBALS['TCA']['pages']['columns']['module']['config']['items'][] = [
     'label' => 'LLL:EXT:tt_news/Resources/Private/Language/locallang_tca.xlf:tt_news',

@@ -27,7 +27,6 @@ namespace RG\TtNews\Tree;
  *
  *  This copyright notice MUST APPEAR in all copies of the script!
  ***************************************************************/
-
 /**
  * generates a tree from tt_news categories.
  *
@@ -35,7 +34,8 @@ namespace RG\TtNews\Tree;
  *
  * @author     Rupert Germann <rupi@gmx.li>
  */
-
+use Doctrine\DBAL\Exception;
+use Doctrine\DBAL\Result;
 use RG\TtNews\Plugin\TtNews;
 use RG\TtNews\Utility\Div;
 use RG\TtNews\Utility\IconFactory;
@@ -370,7 +370,7 @@ class Categorytree extends AbstractTreeView
             // Make a recursive call to the next level
             if ($depth > 1 && $this->expandNext($newID)) {
                 $nextCount = $this->getNewsCategoryTree($newID, $depth - 1, $blankLineCode . ',' . $LN);
-                if (!empty($this->buffer_idH)) {
+                if ($this->buffer_idH !== []) {
                     $idH[$row['uid']]['subrow'] = $this->buffer_idH;
                 }
                 $exp = 1; // Set "did expand" flag
@@ -391,7 +391,7 @@ class Categorytree extends AbstractTreeView
                 'row' => $row,
                 'HTML' => $HTML,
                 'hasSub' => $nextCount && $this->expandNext($newID),
-                'isFirst' => $a == 1,
+                'isFirst' => $a === 1,
                 'isLast' => false,
                 'invertedDepth' => $depth,
                 'blankLineCode' => $blankLineCode,
@@ -412,7 +412,7 @@ class Categorytree extends AbstractTreeView
     /**
      * @param $parentId
      *
-     * @return \Doctrine\DBAL\Result|mixed
+     * @return Result|mixed
      */
     public function getDataInit($parentId)
     {
@@ -458,7 +458,7 @@ class Categorytree extends AbstractTreeView
      * @param $uid
      *
      * @return int
-     * @throws \Doctrine\DBAL\Exception
+     * @throws Exception
      */
     public function getCount($uid)
     {
@@ -527,7 +527,7 @@ class Categorytree extends AbstractTreeView
     {
         // if this is the last one and does not have subitems, we need to close
         // the tree as long as the upper levels have last items too
-        if (isset($v['isLast']) && $v['isLast'] && !$v['hasSub'] && !$doCollapse && !($doExpand && $expandedPageUid == $uid)) {
+        if (isset($v['isLast']) && $v['isLast'] && !$v['hasSub'] && !$doCollapse && (!$doExpand || $expandedPageUid != $uid)) {
             for ($i = $v['invertedDepth']; ($closeDepth[$i] ?? 0) == 1; $i++) {
                 $closeDepth[$i] = 0;
                 $itemHTML .= '</ul></li>';
@@ -557,7 +557,7 @@ class Categorytree extends AbstractTreeView
             $PM = substr((string)$PM, 0, $PMpos);
         }
         $PM = explode('_', (string)$PM);
-        if (is_array($PM) && count($PM) == 4 && $this->useAjax) {
+        if (is_array($PM) && count($PM) === 4 && $this->useAjax) {
             if ($PM[1] == 1) {
                 $expandedPageUid = $PM[2];
                 $ajaxOutput = '';
@@ -614,7 +614,7 @@ class Categorytree extends AbstractTreeView
 
             // if this item is the start of a new level,
             // then a new level <ul> is needed, but not in ajax mode
-            if (isset($v['isFirst']) && $v['isFirst'] && !($doCollapse) && !($doExpand && $expandedPageUid == $uid)) {
+            if (isset($v['isFirst']) && $v['isFirst'] && !($doCollapse) && (!$doExpand || $expandedPageUid != $uid)) {
                 $itemHTML = '<ul>';
             }
 
@@ -631,7 +631,7 @@ class Categorytree extends AbstractTreeView
 
             // we have to remember if this is the last one
             // on level X so the last child on level X+1 closes the <ul>-tag
-            if (isset($v['isLast']) && $v['isLast'] && !($doExpand && $expandedPageUid == $uid)) {
+            if (isset($v['isLast']) && $v['isLast'] && (!$doExpand || $expandedPageUid != $uid)) {
                 $closeDepth[$v['invertedDepth']] = 1;
             }
 

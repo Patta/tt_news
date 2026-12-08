@@ -307,7 +307,7 @@ class Helpers
         $cc = 0; // wordcount
         $isfirst = true; // first paragraph
         foreach ($paragraphs as $k => $p) {
-            if (trim($paragraphs[$k + 1]) == '&nbsp;') {
+            if (trim($paragraphs[$k + 1]) === '&nbsp;') {
                 unset($paragraphs[$k + 1]);
             }
             if (!isset($paragraphs[$k + 2])) {
@@ -355,7 +355,7 @@ class Helpers
                 $cc++;
             }
             if ($break) { // add break at end of current paragraph
-                array_push($pArr, $this->pObj->config['pageBreakToken']);
+                $pArr[] = $this->pObj->config['pageBreakToken'];
             }
             $wtmp[] = implode(' ', $pArr);
         }

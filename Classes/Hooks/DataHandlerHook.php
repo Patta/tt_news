@@ -42,7 +42,6 @@ use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Exception;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Messaging\FlashMessage;
-use TYPO3\CMS\Core\Messaging\FlashMessageQueue;
 use TYPO3\CMS\Core\Messaging\FlashMessageService;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -160,7 +159,7 @@ class DataHandlerHook
                 }
             }
 
-            if (!empty($notAllowedItems)) {
+            if ($notAllowedItems !== []) {
                 $messageString = $this->getLanguageService()
                         ->sL(
                             'LLL:EXT:tt_news/Resources/Private/Language/locallang_tca.xml:tt_news.notAllowedCategoryError'
@@ -214,8 +213,8 @@ class DataHandlerHook
             $pagesTSC = BackendUtility::getPagesTSconfig($GLOBALS['_POST']['popViewId']); // get page TSconfig
 
             if ($pagesTSC['tx_ttnews.']['singlePid']) {
-                $GLOBALS['_POST']['popViewId_addParams'] = ($fieldArray['sys_language_uid'] > 0 ?
-                        '&L=' . $fieldArray['sys_language_uid'] : '') . '&no_cache=1&tx_ttnews[tt_news]=' . $id;
+                $GLOBALS['_POST']['popViewId_addParams'] = ($fieldArray['sys_language_uid'] > 0
+                        ? '&L=' . $fieldArray['sys_language_uid'] : '') . '&no_cache=1&tx_ttnews[tt_news]=' . $id;
                 $GLOBALS['_POST']['popViewId'] = $pagesTSC['tx_ttnews.']['singlePid'];
             }
         }
@@ -285,7 +284,7 @@ class DataHandlerHook
                 }
             }
 
-            if (!empty($notAllowedItems)) {
+            if ($notAllowedItems !== []) {
                 $messageString = $this->getLanguageService()
                         ->sL(
                             'LLL:EXT:tt_news/Resources/Private/Language/locallang_tca.xml:tt_news.notAllowedCategoryError'

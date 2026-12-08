@@ -9,7 +9,6 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryHelper;
 use TYPO3\CMS\Core\Database\Query\Restriction\FrontendRestrictionContainer;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
-use TYPO3\CMS\Core\Http\Request;
 use TYPO3\CMS\Core\Localization\Locales;
 use TYPO3\CMS\Core\Localization\LocalizationFactory;
 use TYPO3\CMS\Core\Page\DefaultJavaScriptAssetTrait;
@@ -32,7 +31,6 @@ use TYPO3\CMS\Frontend\Controller\TypoScriptFrontendController;
  * searching, displaying menus, page-browsing (next/previous/1/2/3) and handling links.
  * Functions are all prefixed "pi_" which is reserved for this class. Those functions
  * can of course be overridden in the extension classes (that is the point...)
- *
  */
 class AbstractPlugin
 {
@@ -217,7 +215,7 @@ class AbstractPlugin
         $this->templateService = GeneralUtility::makeInstance(MarkerBasedTemplateService::class);
         // Setting piVars:
         if ($this->prefixId) {
-            $this->piVars = self::getRequestPostOverGetParameterWithPrefix($this->prefixId);
+            $this->piVars = $this->getRequestPostOverGetParameterWithPrefix($this->prefixId);
         }
 
         /** @var ServerRequestInterface $request */
@@ -281,7 +279,7 @@ class AbstractPlugin
     /**
      * If internal TypoScript property "_DEFAULT_PI_VARS." is set then it will merge the current $this->piVars array onto these default values.
      */
-    public function pi_setPiVarDefaults()
+    public function pi_setPiVarDefaults(): void
     {
         if (isset($this->conf['_DEFAULT_PI_VARS.']) && is_array($this->conf['_DEFAULT_PI_VARS.'])) {
             $this->conf['_DEFAULT_PI_VARS.'] = $this->applyStdWrapRecursive($this->conf['_DEFAULT_PI_VARS.']);
@@ -340,7 +338,7 @@ class AbstractPlugin
             $conf['fileTarget'] = $target;
         }
         if (is_array($urlParameters)) {
-            if (!empty($urlParameters)) {
+            if ($urlParameters !== []) {
                 $conf['additionalParams'] = HttpUtility::buildQueryString($urlParameters, '&');
             }
         } else {
@@ -373,7 +371,7 @@ class AbstractPlugin
             $conf['fileTarget'] = $target;
         }
         if (is_array($urlParameters)) {
-            if (!empty($urlParameters)) {
+            if ($urlParameters !== []) {
                 $conf['additionalParams'] = HttpUtility::buildQueryString($urlParameters, '&');
             }
         } else {
@@ -613,7 +611,7 @@ class AbstractPlugin
         // Now overwrite all entries in $wrapper which are also in $wrapArr
         $wrapper = array_merge($wrapper, $wrapArr);
         // Show pagebrowser
-        if ($showResultCount != 2) {
+        if ($showResultCount !== 2) {
             if ($pagefloat > -1) {
                 $lastPage = min($totalPages, max($pointer + 1 + $pagefloat, $maxPages));
                 $firstPage = max(0, $lastPage - $maxPages);
@@ -930,7 +928,7 @@ class AbstractPlugin
      *
      * @param string $languageFilePath path to the plugin language file in format EXT:....
      */
-    public function pi_loadLL($languageFilePath = '')
+    public function pi_loadLL($languageFilePath = ''): void
     {
         if ($this->LOCAL_LANG_loaded) {
             return;
@@ -1258,7 +1256,7 @@ class AbstractPlugin
                 }
             }
         }
-        if (empty($inArray)) {
+        if ($inArray === []) {
             // @TODO: How do we deal with this? return TRUE would be the right thing to do here but that might be breaking
             return 1;
         }
@@ -1289,7 +1287,7 @@ class AbstractPlugin
      *
      * @param string $field Field name to convert
      */
-    public function pi_initPIflexForm($field = 'pi_flexform')
+    public function pi_initPIflexForm($field = 'pi_flexform'): void
     {
         // Converting flexform data into array
         $fieldData = $this->cObj->data[$field] ?? null;
@@ -1358,7 +1356,7 @@ class AbstractPlugin
      * @param string $parameter Key (variable name) from GET or POST vars
      * @return array Returns the GET vars merged recursively onto the POST vars.
      */
-    private static function getRequestPostOverGetParameterWithPrefix($parameter)
+    private function getRequestPostOverGetParameterWithPrefix($parameter)
     {
         $postParameter = isset($_POST[$parameter]) && is_array($_POST[$parameter]) ? $_POST[$parameter] : [];
         $getParameter = isset($_GET[$parameter]) && is_array($_GET[$parameter]) ? $_GET[$parameter] : [];

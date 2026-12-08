@@ -28,10 +28,10 @@ namespace RG\TtNews\Plugin;
  *
  *  This copyright notice MUST APPEAR in all copies of the script!
  ***************************************************************/
-
 use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\Result;
 use Psr\Http\Message\ResponseFactoryInterface;
+use Psr\Http\Message\ServerRequestInterface;
 use RG\TtNews\Database\Database;
 use RG\TtNews\Helper\Helpers;
 use RG\TtNews\Menu\Catmenu;
@@ -62,6 +62,7 @@ use TYPO3\CMS\Core\Utility\VersionNumberUtility;
 use TYPO3\CMS\Fluid\View\StandaloneView;
 use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 use TYPO3\CMS\Frontend\Controller\TypoScriptFrontendController;
+use TYPO3\CMS\Frontend\Typolink\LinkResultInterface;
 
 /**
  * Plugin 'news' for the 'tt_news' extension.
@@ -335,7 +336,7 @@ class TtNews extends AbstractPlugin
     {
         //if search => disable cache hash check to avoid pageNotFoundOnCHashError, see \TYPO3\CMS\Frontend\Controller\TypoScriptFrontendController::reqCHash
         $request = $GLOBALS['TYPO3_REQUEST'] ?? null;
-        if ($request instanceof \Psr\Http\Message\ServerRequestInterface) {
+        if ($request instanceof ServerRequestInterface) {
             $queryParams = $request->getQueryParams();
             $parsedBody = $request->getParsedBody();
             $prefixedQuery = is_array($queryParams[$this->prefixId] ?? null) ? $queryParams[$this->prefixId] : [];
@@ -441,7 +442,7 @@ class TtNews extends AbstractPlugin
     protected function initViewObject()
     {
         $this->view = GeneralUtility::makeInstance(StandaloneView::class);
-        $this->view->setRequest($GLOBALS['TYPO3_REQUEST']);
+        $this->view->getRenderingContext()->setAttribute(ServerRequestInterface::class, $GLOBALS['TYPO3_REQUEST']);
     }
 
     /**
@@ -454,11 +455,11 @@ class TtNews extends AbstractPlugin
         $typoScriptService = GeneralUtility::makeInstance(TypoScriptService::class);
         $plainConf = $typoScriptService->convertTypoScriptArrayToPlainArray($this->conf);
 
-        $this->view->setLayoutRootPaths($this->conf['view.']['layoutRootPaths.']);
-        $this->view->setPartialRootPaths($this->conf['view.']['partialRootPaths.']);
-        $this->view->setTemplateRootPaths($this->conf['view.']['templateRootPaths.']);
+        $this->view->getRenderingContext()->getTemplatePaths()->setLayoutRootPaths($this->conf['view.']['layoutRootPaths.']);
+        $this->view->getRenderingContext()->getTemplatePaths()->setPartialRootPaths($this->conf['view.']['partialRootPaths.']);
+        $this->view->getRenderingContext()->getTemplatePaths()->setTemplateRootPaths($this->conf['view.']['templateRootPaths.']);
 
-        $this->view->setTemplate(ucfirst(strtolower($this->theCode)));
+        $this->view->getRenderingContext()->setControllerAction(ucfirst(strtolower($this->theCode)));
         $this->view->assign('content', $data);
         $this->view->assign('conf', $plainConf);
         $this->view->assign('piVars', $this->piVars);
@@ -759,7 +760,7 @@ class TtNews extends AbstractPlugin
         $where = '';
         $content = '';
         switch ($theCode) {
-            case 'LATEST' :
+            case 'LATEST':
                 $prefix_display = 'displayLatest';
                 $templateName = 'TEMPLATE_LATEST';
                 if (!$this->conf['displayArchivedInLatest']) {
@@ -769,17 +770,17 @@ class TtNews extends AbstractPlugin
                 $this->config['limit'] = $this->config['latestLimit'];
                 break;
 
-            case 'LIST' :
-            case 'LIST2' :
-            case 'LIST3' :
-            case 'HEADER_LIST' :
-            case 'RELATED' :
+            case 'LIST':
+            case 'LIST2':
+            case 'LIST3':
+            case 'HEADER_LIST':
+            case 'RELATED':
 
                 $prefix_display = 'displayList';
                 $templateName = 'TEMPLATE_' . strtoupper($theCode);
                 break;
 
-            case 'SEARCH' :
+            case 'SEARCH':
                 $prefix_display = 'displayList';
                 $templateName = 'TEMPLATE_LIST';
 
@@ -822,34 +823,34 @@ class TtNews extends AbstractPlugin
                 break;
 
                 // xml news export
-            case 'XML' :
+            case 'XML':
                 $prefix_display = 'displayXML';
                 // $this->arcExclusive = -1; // Only latest, non archive news
                 $this->allowCaching = $this->conf['displayXML.']['xmlCaching'] ?? null;
                 $this->config['limit'] = $this->conf['displayXML.']['xmlLimit'] ?? $this->config['limit'] ?? null;
 
                 switch ($this->conf['displayXML.']['xmlFormat']) {
-                    case 'rss091' :
+                    case 'rss091':
                         $templateName = 'TEMPLATE_RSS091';
                         $this->templateCode = $this->getFileResource($this->conf['displayXML.']['rss091_tmplFile']);
                         break;
 
-                    case 'rss2' :
+                    case 'rss2':
                         $templateName = 'TEMPLATE_RSS2';
                         $this->templateCode = $this->getFileResource($this->conf['displayXML.']['rss2_tmplFile'] ?? false);
                         break;
 
-                    case 'rdf' :
+                    case 'rdf':
                         $templateName = 'TEMPLATE_RDF';
                         $this->templateCode = $this->getFileResource($this->conf['displayXML.']['rdf_tmplFile']);
                         break;
 
-                    case 'atom03' :
+                    case 'atom03':
                         $templateName = 'TEMPLATE_ATOM03';
                         $this->templateCode = $this->getFileResource($this->conf['displayXML.']['atom03_tmplFile']);
                         break;
 
-                    case 'atom1' :
+                    case 'atom1':
                         $templateName = 'TEMPLATE_ATOM1';
                         $this->templateCode = $this->getFileResource($this->conf['displayXML.']['atom1_tmplFile']);
                         break;
@@ -1110,9 +1111,7 @@ class TtNews extends AbstractPlugin
         }
 
         if ($this->conf['useFluidRendering']) {
-            if (!isset($markerArray)) {
-                $markerArray = [];
-            }
+            $markerArray ??= [];
 
             $globalMarkerArray = array_merge_recursive($markerArray, ($searchMarkers ?? []));
 
@@ -1350,7 +1349,7 @@ class TtNews extends AbstractPlugin
                 }
             }
 
-            $layoutNum = ($itempartsCount == 0 ? 0 : ($cc % $itempartsCount));
+            $layoutNum = ($itempartsCount === 0 ? 0 : ($cc % $itempartsCount));
             if (!$this->useFluidRenderer) {
                 // Store the result of template parsing in the Var $itemsOut, use the alternating layouts
                 $itemsOut .= $this->markerBasedTemplateService->substituteMarkerArrayCached(
@@ -1604,10 +1603,10 @@ class TtNews extends AbstractPlugin
             $theDate = 0;
             while ($theDate < $row['maxval']) {
                 switch ($arcMode) {
-                    case 'month' :
+                    case 'month':
                         $theDate = mktime(0, 0, 0, date('m', $row['minval']) + $c, 1, date('Y', $row['minval']));
                         break;
-                    case 'quarter' :
+                    case 'quarter':
                         $theDate = mktime(
                             0,
                             0,
@@ -1617,7 +1616,7 @@ class TtNews extends AbstractPlugin
                             date('Y', $row['minval'])
                         );
                         break;
-                    case 'year' :
+                    case 'year':
                         $theDate = mktime(0, 0, 0, 1, 1, date('Y', $row['minval']) + $c);
                         break;
                     default:
@@ -1778,7 +1777,7 @@ class TtNews extends AbstractPlugin
                 $markerArray['###ARCHIVE_ITEMS###'] = ($pArr['count'] == 1 ? $this->pi_getLL('archiveItem') : $this->pi_getLL('archiveItems'));
                 $markerArray['###ARCHIVE_ACTIVE###'] = (($this->piVars['pS'] ?? 0) == $pArr['start'] ? $this->conf['archiveActiveMarkerContent'] : '');
 
-                $layoutNum = ($tCount == 0 ? 0 : ($cc % $tCount));
+                $layoutNum = ($tCount === 0 ? 0 : ($cc % $tCount));
                 $amenuitem = $this->markerBasedTemplateService->substituteMarkerArrayCached(
                     $t['item'][$layoutNum],
                     $markerArray,
@@ -2101,7 +2100,7 @@ class TtNews extends AbstractPlugin
                 $newscontent = $this->formatStr($this->local_cObj->stdWrap($row['bodytext'], $lConf['content_stdWrap.'] ?? []));
             }
             if ($this->conf['appendSViewPBtoContent']) {
-                $newscontent = $newscontent . $sViewPagebrowser;
+                $newscontent .= $sViewPagebrowser;
                 $sViewPagebrowser = '';
             }
         }
@@ -2298,7 +2297,7 @@ class TtNews extends AbstractPlugin
                     $falFiles[] = $fileObject->getPublicUrl();
                     $falFilesTitles[$publicUrl] = $fileObject->getProperty('title');
                 }
-                if (!empty($falFiles)) {
+                if ($falFiles !== []) {
                     $row['news_files'] = implode(',', $falFiles);
                 }
             }
@@ -2626,7 +2625,7 @@ class TtNews extends AbstractPlugin
                                 /** @var FileInterface $fileObject */
                                 $falImages[] = $fileObject->getPublicUrl();
                             }
-                            if (!empty($falImages)) {
+                            if ($falImages !== []) {
                                 $val['image'] = implode(',', $falImages);
                             }
                         }
@@ -2776,7 +2775,7 @@ class TtNews extends AbstractPlugin
                         $falAltTexts[] = $fileObject->getProperty('alternative');
                         $falCaptions[] = $fileObject->getProperty('description');
                     }
-                    if (!empty($falImages)) {
+                    if ($falImages !== []) {
                         $row['image'] = implode(',', $falImages);
                         $row['imagetitletext'] = implode(chr(10), $falTitles);
                         $row['imagealttext'] = implode(chr(10), $falAltTexts);
@@ -2812,13 +2811,13 @@ class TtNews extends AbstractPlugin
                 if (!empty($lConf['image.']['file.']['maxW']) && is_numeric(substr((string)$lConf['image.']['file.']['maxW'], -1)) && $imageMode) {
                     // 'm' or 'c' not set by TS
                     switch ($imageMode) {
-                        case 'resize2max' :
+                        case 'resize2max':
                             $suf = 'm';
                             break;
-                        case 'crop' :
+                        case 'crop':
                             $suf = 'c';
                             break;
-                        case 'resize' :
+                        case 'resize':
                             $suf = '';
                             break;
                         default:
@@ -2838,7 +2837,7 @@ class TtNews extends AbstractPlugin
 
                 $cc = 0;
                 foreach ($imgs as $val) {
-                    if ($cc == $imageNum) {
+                    if ($cc === $imageNum) {
                         break;
                     }
 
@@ -3605,7 +3604,7 @@ class TtNews extends AbstractPlugin
 
         for ($a = 0; $a < $max; $a++) {
             $links[] = '
-					<td' . ($pointer == $a ? $this->pi_classParam('browsebox-SCell') : '') . ' nowrap="nowrap"><p>' . $this->pi_linkTP_keepPIvars(trim($this->pi_getLL(
+					<td' . ($pointer === $a ? $this->pi_classParam('browsebox-SCell') : '') . ' nowrap="nowrap"><p>' . $this->pi_linkTP_keepPIvars(trim($this->pi_getLL(
                 'pi_list_browseresults_page',
                 'Page'
             ) . ' ' . ($a + 1)), [
@@ -3851,8 +3850,8 @@ class TtNews extends AbstractPlugin
                 // select newsitems by their categories
                 if ($this->config['categoryMode'] == 1 || $this->config['categoryMode'] == 2) {
                     // show items with selected categories
-                    $tmpCatExclusive = (($this->config['categoryMode'] == 2 && !$this->conf['ignoreUseSubcategoriesForAndSelection']) ?
-                        $this->actuallySelectedCategories : $this->catExclusive);
+                    $tmpCatExclusive = (($this->config['categoryMode'] == 2 && !$this->conf['ignoreUseSubcategoriesForAndSelection'])
+                        ? $this->actuallySelectedCategories : $this->catExclusive);
                     $selectConf['leftjoin'] = 'tt_news_cat_mm ON tt_news.uid = tt_news_cat_mm.uid_local';
                     $selectConf['where'] .= ' AND (tt_news_cat_mm.uid_foreign IN (' . ($tmpCatExclusive ?: 0) . '))';
                 }
@@ -3868,8 +3867,8 @@ class TtNews extends AbstractPlugin
             } elseif ($this->config['categoryMode']) {
                 // special case: if $this->catExclusive is not set but $this->config['categoryMode'] -> show only non-categorized records
                 $selectConf['leftjoin'] = 'tt_news_cat_mm ON tt_news.uid = tt_news_cat_mm.uid_local';
-                $selectConf['where'] .= ' AND tt_news_cat_mm.uid_foreign IS' .
-                    ($this->config['categoryMode'] > 0 ? '' : ' NOT') . ' NULL';
+                $selectConf['where'] .= ' AND tt_news_cat_mm.uid_foreign IS'
+                    . ($this->config['categoryMode'] > 0 ? '' : ' NOT') . ' NULL';
             }
 
             // if categoryMode is 'show items AND' it's required to check if the records in the result do actually have the same number of categories as in $this->catExclusive
@@ -3923,7 +3922,7 @@ class TtNews extends AbstractPlugin
             }
 
             if ($this->config['orderBy'] ?? false) {
-                if (strtoupper((string)$this->config['orderBy']) == 'RANDOM') {
+                if (strtoupper((string)$this->config['orderBy']) === 'RANDOM') {
                     $selectConf['orderBy'] = 'RAND()';
                 } else {
                     $selectConf['orderBy'] = $this->config['orderBy'] . ($this->config['ascDesc'] ? ' ' . $this->config['ascDesc'] : '');
@@ -4394,7 +4393,7 @@ class TtNews extends AbstractPlugin
         $fileContent = '';
 
         $file = GeneralUtility::getFileAbsFileName($fileName);
-        if ($file != '') {
+        if ($file !== '') {
             $fileContent = file_get_contents($file);
         }
 
@@ -4555,7 +4554,7 @@ class TtNews extends AbstractPlugin
             }
         }
 
-        if (!($range['minval'] && $range['maxval'])) {
+        if (!$range['minval'] || !$range['maxval']) {
             // find minval and/or maxval automatically
             $selectConf['selectFields'] = '';
             if (!$range['minval']) {
@@ -4597,11 +4596,7 @@ class TtNews extends AbstractPlugin
      */
     protected function isRenderMarker($marker)
     {
-        if ($this->useFluidRenderer || in_array($marker, $this->renderMarkers)) {
-            return true;
-        }
-
-        return false;
+        return $this->useFluidRenderer || in_array($marker, $this->renderMarkers);
     }
 
     /**
@@ -4777,7 +4772,7 @@ class TtNews extends AbstractPlugin
                 $singlePid
             )
         );
-        $url = $this->cObj->lastTypoLinkResult ? $this->cObj->lastTypoLinkResult->getUrl() : '';
+        $url = $this->cObj->lastTypoLinkResult instanceof LinkResultInterface ? $this->cObj->lastTypoLinkResult->getUrl() : '';
 
         // hook for processing of links
         if (is_array($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['tt_news']['getSingleViewLinkHook'] ?? null)) {

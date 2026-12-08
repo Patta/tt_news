@@ -280,7 +280,7 @@ class Database implements SingletonInterface
     ): array {
         $foreign_table_as = $foreign_table == $local_table ? $foreign_table . StringUtility::getUniqueId('_join') : '';
         $mmWhere = $local_table ? $local_table . '.uid=' . $mm_table . '.uid_local' : '';
-        $mmWhere .= ($local_table and $foreign_table) ? ' AND ' : '';
+        $mmWhere .= ($local_table && $foreign_table) ? ' AND ' : '';
         $tables = ($local_table ? $local_table . ',' : '') . $mm_table;
         if ($foreign_table) {
             $mmWhere .= ($foreign_table_as ?: $foreign_table) . '.uid=' . $mm_table . '.uid_foreign';

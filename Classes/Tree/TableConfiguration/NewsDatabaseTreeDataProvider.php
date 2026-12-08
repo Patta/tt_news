@@ -48,7 +48,7 @@ class NewsDatabaseTreeDataProvider extends DatabaseTreeDataProvider
         }
         $storage = null;
         $children = $this->getRelatedRecords($nodeData);
-        if (!empty($children)) {
+        if ($children !== []) {
             $storage = GeneralUtility::makeInstance(TreeNodeCollection::class);
             foreach ($children as $child) {
                 $node = GeneralUtility::makeInstance(TreeNode::class, $this->availableItems[(int)$child] ?? []);
@@ -60,7 +60,7 @@ class NewsDatabaseTreeDataProvider extends DatabaseTreeDataProvider
                 $node->setId($child);
                 if ($level < $this->levelMaximum) {
                     $children = $this->getChildrenOf($node, $level + 1);
-                    if ($children !== null) {
+                    if ($children instanceof TreeNodeCollection) {
                         $node->setChildNodes($children);
                     }
                 }
@@ -79,7 +79,7 @@ class NewsDatabaseTreeDataProvider extends DatabaseTreeDataProvider
      * @param int $level
      * @return DatabaseTreeNode Node object
      */
-    protected function buildRepresentationForNode(TreeNode $basicNode, DatabaseTreeNode $parent = null, $level = 0): DatabaseTreeNode
+    protected function buildRepresentationForNode(TreeNode $basicNode, ?DatabaseTreeNode $parent = null, $level = 0): DatabaseTreeNode
     {
         $node = GeneralUtility::makeInstance(DatabaseTreeNode::class);
         $row = [];
