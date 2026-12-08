@@ -11,7 +11,7 @@ $EM_CONF['tt_news'] = [
     'author_company' => 'www.pick2.de',
     'constraints' => [
         'depends' => [
-            'typo3' => '13.4.19-13.4.99',
+            'typo3' => '13.4.40-13.4.99',
         ],
         'conflicts' => [],
         'suggests' => [],
